@@ -280,11 +280,18 @@ contract TIMDTest {
     }
 
     function testFuzzTransferConservation(address recipient, uint256 rawAmount) public {
-        if (recipient == address(0) || recipient == address(this)) return;
         uint256 amount = rawAmount % (SUPPLY + 1);
+        if (recipient == address(0)) {
+            vm.expectRevert(abi.encodeWithSelector(IERC20Errors.ERC20InvalidReceiver.selector, address(0)));
+            token.transfer(recipient, amount);
+            _eq(token.balanceOf(address(this)), SUPPLY);
+            _eq(token.balanceOf(address(0)), 0);
+            _eq(token.totalSupply(), SUPPLY);
+            return;
+        }
         require(token.transfer(recipient, amount));
-        _eq(token.balanceOf(recipient), amount);
-        _eq(token.balanceOf(address(this)), SUPPLY - amount);
+        _eq(token.balanceOf(recipient), recipient == address(this) ? SUPPLY : amount);
+        _eq(token.balanceOf(address(this)), recipient == address(this) ? SUPPLY : SUPPLY - amount);
         _eq(token.totalSupply(), SUPPLY);
     }
 
